@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام حراس المرمى - المدرب ماهر</title>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getFirestore, collection, getDocs, addDoc, query, where, deleteDoc, doc, updateDoc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBqtXE5q-G_PaB1zw5WZCwIF0U3sq4YLps",
+  authDomain: "maher-goalkeeper.firebaseapp.com",
+  projectId: "maher-goalkeeper",
+  storageBucket: "maher-goalkeeper.firebasestorage.app",
+  messagingSenderId: "617907432468",
+  appId: "1:617907432468:web:0e6a4ba7cb384fedb60b01"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+window.firebaseDB = { db, collection, getDocs, addDoc, query, where, deleteDoc, doc, updateDoc, getDoc, setDoc };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+body { background: #1e3c72; padding: 20px; color: #333; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+.app { width: 100%; max-width: 500px; background: #f5f7fa; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.5); min-height: 80vh; }
+
+header { background: #0f4c81; color: white; padding: 40px 20px; text-align: center; position: relative; background-size: cover; background-position: center; transition: 0.3s; }
+header::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 76, 129, 0.7); z-index: 1; }
+header h1, header p { position: relative; z-index: 2; text-shadow: 1px 1px 3px rgba(0,0,0,0.5); }
+header h1 { font-size: 24px; }
+
+.content { padding: 20px; }
+.card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+.btn { display: block; width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; margin-bottom: 10px; transition: 0.2s; }
+.btn-primary { background: #1a6fb5; color: white; }
+.btn-success { background: #28a745; color: white; }
+.btn-danger { background: #dc3545; color: white; }
+.btn-secondary { background: #6c757d; color: white; }
+.btn-outline { background: white; color: #1a6fb5; border: 2px solid #1a6fb5; }
+input, select { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; margin-bottom: 15px; }
+
+.skill-row { display: flex; align-items: center; gap: 10px; padding: 15px 5px; border-bottom: 1px solid #eee; }
+.skill-num { background: #0f4c81; color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: bold; flex-shrink: 0; }
+.skill-img { width: 50px; height: 50px; border-radius: 8px; object-fit: cover; cursor: pointer; border: 2px solid #1a6fb5; flex-shrink: 0; transition: 0.2s; }
+.skill-img:hover { transform: scale(1.05); }
+.skill-score { background: #1a6fb5; color: white; padding: 4px 8px; border-radius: 6px; font-weight: bold; width: 35px; text-align: center; flex-shrink: 0; font-size: 14px;}
+input[type=range] { flex: 1; margin: 0; min-width: 50px; }
+
+.trainee-item { display: flex; align-items: center; gap: 15px; padding: 15px; background: white; border-radius: 10px; margin-bottom: 10px; border: 1px solid #eee; }
+.avatar { width: 50px; height: 50px; border-radius: 50%; background: #1a6fb5; color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; flex-shrink: 0; overflow: hidden; cursor: pointer; position: relative; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.stat-box { background: white; padding: 15px; border-radius: 10px; text-align: center; flex: 1; margin: 0 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+.stat-box .num { font-size: 24px; font-weight: bold; color: #1a6fb5; }
+
+.modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.85); justify-content: center; align-items: center; padding: 20px; }
+.modal-content { background-color: white; padding: 20px; border-radius: 15px; max-width: 500px; width: 100%; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+.modal-img { width: 100%; max-height: 300px; object-fit: contain; border-radius: 10px; margin-bottom: 15px; border: 2px solid #eee; }
+.modal-content h3 { color: #1a6fb5; margin-bottom: 10px; font-size: 20px; }
+.modal-content p { color: #555; font-size: 15px; line-height: 1.6; margin-bottom: 15px; }
+.close-btn { background: #dc3545; color: white; padding: 10px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; width: 100%; }
+</style>
+</head>
+<body>
+
+<div id="skillModal" class="modal">
+  <div class="modal-content">
+    <img id="modalImg" class="modal-img" src="" alt="صورة المهارة">
+    <h3 id="modalSkillName"></h3>
+    <p id="modalSkillDesc"></p>
+    <button class="close-btn" onclick="closeModal()">إغلاق</button>
+  </div>
+</div>
+
+<div class="app">
+  <header id="mainHeader">
+    <h1 id="headerTitle">🧤 نظام حراس المرمى</h1>
+    <p id="headerSub" style="font-size:13px; margin-top:5px;">بوابة موحدة للمدرب والمتدربين</p>
+  </header>
+  <div class="content" id="app">
+    <div class="card" style="text-align:center; padding: 40px;">
+      <h3 style="color:#1a6fb5;">جاري تحميل البيانات من السيرفر...</h3>
+    </div>
+  </div>
+</div>
+
+<script>
+const SKILLS = [
+  { name: "مسك الكرة بطريقة صحيحة", desc: "طريقة مسك الكرة بطريقة صحيحة (صورة توضيحية)" },
+  { name: "السقوط على الأرض بالطريقة الصحيحة", desc: "السقوط على الأرض بالطريقة الصحيحة (صورة توضيحية)" },
+  { name: "التحرك يميناً أثناء مسك الكرة", desc: "التحرك يميناً أثناء مسك الكرة (صورة توضيحية)" },
+  { name: "التحرك يساراً أثناء مسك الكرة", desc: "التحرك يساراً أثناء مسك الكرة (صورة توضيحية)" },
+  { name: "التمركز ومسك الكرة الساقطة من الأعلى", desc: "التمركز ومسك الكرة الساقطة من الأعلى (صورة توضيحية)" },
+  { name: "مسك الكرة الأرضية المتوسطة", desc: "مسك الكرة الأرضية المتوسطة من مرة واحدة (صورة توضيحية)" },
+  { name: "مسك الكرة الأرضية اليمينية", desc: "مسك الكرة الأرضية اليمينية من مرة واحدة (صورة توضيحية)" },
+  { name: "مسك الكرة الأرضية اليسارية", desc: "مسك الكرة الأرضية اليسارية من مرة واحدة (صورة توضيحية)" },
+  { name: "مسك الكرة المتوسطة اليسارية", desc: "مسك الكرة المتوسطة اليسارية (صورة توضيحية)" },
+  { name: "مسك الكرة المتوسطة اليمينية", desc: "مسك الكرة المتوسطة اليمينية (صورة توضيحية)" },
+  { name: "امتصاص قوة الكرة المسددة", desc: "امتصاص قوة الكرة المسددة (صورة توضيحية)" },
+  { name: "التمركز ومسك الكرات العرضية", desc: "التمركز ومسك الكرات العرضية (صورة توضيحية)" },
+  { name: "طريقة التسديد للكرة الثابتة", desc: "طريقة التسديد للكرة الثابتة (صورة توضيحية)" },
+  { name: "طريقة التسديد للكرة بعد تركها", desc: "طريقة التسديد للكرة بعد تركها من يده (صورة توضيحية)" },
+  { name: "لعب الكرة باص باليدين", desc: "لعب الكرة باص باليدين (صورة توضيحية)" },
+  { name: "استلام وتسليم الكرة بالقدمين", desc: "مهارة استلام الكرة وتسليمها بالقدمين بالطريقة الصحيحة ومدى سرعتها (صورة توضيحية)" },
+  { name: "استخدام القدم اليمنى", desc: "نسبة استخدام القدم اليمنى في الاستلام والتسديد والتمرير (صورة توضيحية)" },
+  { name: "استخدام القدم اليسرى", desc: "نسبة استخدام القدم اليسرى في الاستلام والتسديد والتمرير (صورة توضيحية)" },
+  { name: "تحريك الساق اليمنى", desc: "سهولة تحريك الساق اليمنى عند استقبال واستلام الكرة باليدين (صورة توضيحية)" },
+  { name: "تحريك الساق اليسرى", desc: "سهولة تحريك الساق اليسرى عند استقبال واستلام الكرة باليدين (صورة توضيحية)" }
+];
+
+const COACH_USER = "Mahir14"; 
+const COACH_EMAIL = "Mahir14@hotmail.com";
+const COACH_PASS = "mjr65656";
+
+let currentUser = null;
+let localTrainees = [];
+let localEvals = [];
+let appSettings = { headerBg: "", logo: "" };
+
+function setHeader(sub) { document.getElementById('headerSub').textContent = sub; }
+
+function applyHeaderBackground() {
+  const header = document.getElementById('mainHeader');
+  if (appSettings.headerBg && appSettings.headerBg.trim() !== "") {
+    header.style.backgroundImage = `url('${appSettings.headerBg}')`;
+  } else {
+    header.style.backgroundImage = "none";
+  }
+}
+
+function renderAvatar(trainee, size=50) {
+  if (trainee.photo && trainee.photo.trim() !== '') {
+    return `<div class="avatar" style="width:${size}px;height:${size}px"><img src="${trainee.photo}" onerror="this.style.display='none'; this.parentElement.innerText='${trainee.username[0]}';"></div>`;
+  }
+  return `<div class="avatar" style="width:${size}px;height:${size}px">${trainee.username[0]}</div>`;
+}
+
+function openModal(index) {
+  document.getElementById('modalSkillName').innerText = SKILLS[index].name;
+  document.getElementById('modalSkillDesc').innerText = SKILLS[index].desc;
+  document.getElementById('modalImg').src = `${index+1}.jpg`;
+  document.getElementById('skillModal').style.display = 'flex';
+}
+function closeModal() {
+  document.getElementById('skillModal').style.display = 'none';
+}
+async function fetchSettings() {
+  try {
+    const { db, doc, getDoc } = window.firebaseDB;
+    const docRef = doc(db, "settings", "app");
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      if(data.headerBg) appSettings.headerBg = data.headerBg;
+      if(data.logo) appSettings.logo = data.logo;
+    }
+  } catch(e) { console.log("No settings found"); }
+}
+
+async function saveSettingsToDB() {
+  const { db, doc, setDoc } = window.firebaseDB;
+  await setDoc(doc(db, "settings", "app"), appSettings);
+}
+
+async function fetchTrainees() {
+  const { db, collection, getDocs } = window.firebaseDB;
+  const querySnapshot = await getDocs(collection(db, "trainees"));
+  localTrainees = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+}
+async function fetchEvals() {
+  const { db, collection, getDocs } = window.firebaseDB;
+  const querySnapshot = await getDocs(collection(db, "evals"));
+  localEvals = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+}
+async function saveTraineeToDB(trainee) {
+  const { db, collection, addDoc } = window.firebaseDB;
+  const docRef = await addDoc(collection(db, "trainees"), trainee);
+  return docRef.id;
+}
+async function deleteTraineeFromDB(id) {
+  const { db, doc, deleteDoc } = window.firebaseDB;
+  await deleteDoc(doc(db, "trainees", id));
+}
+async function saveEvalToDB(evalData) {
+  const { db, collection, addDoc } = window.firebaseDB;
+  await addDoc(collection(db, "evals"), evalData);
+}
+async function updateTraineeInDB(id, data) {
+  const { db, doc, updateDoc } = window.firebaseDB;
+  await updateDoc(doc(db, "trainees", id), data);
+}
+
+function renderLogin() {
+  setHeader('تسجيل الدخول الموحد');
+  applyHeaderBackground();
+  const logoHtml = appSettings.logo ? `<img src="${appSettings.logo}" style="width: 80px; height: 80px; object-fit: contain; margin-bottom: 10px;">` : `<span style="font-size: 60px;">⚽</span>`;
+
+  document.getElementById('app').innerHTML = `
+    <div class="card" style="margin-top: 20px;">
+      <div style="text-align:center; margin-bottom: 25px;">
+        ${logoHtml}
+        <h3 style="color:#1a6fb5; margin-top:10px;">مرحباً بك</h3>
+        <p style="color:#666; font-size:13px; margin-top:5px;">أدخل بياناتك للوصول إلى حسابك</p>
+      </div>
+      <input id="loginId" placeholder="اسم المستخدم أو البريد الإلكتروني">
+      <input id="loginPass" type="password" placeholder="كلمة المرور">
+      <button class="btn btn-primary" onclick="doLogin()">دخول</button>
+    </div>
+  `;
+}
+
+async function doLogin() {
+  const id = document.getElementById('loginId').value.trim().toLowerCase(); 
+  const pass = document.getElementById('loginPass').value.trim();
+  if(!id || !pass) return alert('يرجى إدخال البيانات');
+
+  if ((id === COACH_USER.toLowerCase() || id === COACH_EMAIL.toLowerCase()) && pass === COACH_PASS) {
+    currentUser = { role: 'coach', name: 'الكابتن ماهر' };
+    return renderCoach();
+  }
+
+  const trainee = localTrainees.find(t => 
+    (t.username.toLowerCase() === id || (t.email && t.email.toLowerCase() === id)) 
+    && t.password === pass
+  );
+
+  if(trainee) {
+    currentUser = { role: 'trainee', ...trainee };
+    renderTrainee();
+  } else {
+    alert('❌ بيانات الدخول غير صحيحة.');
+  }
+}
+
+function logout() { currentUser = null; renderLogin(); }
+
+async function renderCoach() {
+  setHeader('لوحة تحكم المدرب ماهر');
+  applyHeaderBackground();
+  await fetchTrainees();
+
+  document.getElementById('app').innerHTML = `
+    <div class="card" style="background: #e3f2fd; border-right: 5px solid #1a6fb5;">
+      <h3 style="color:#0f4c81; margin:0;">أهلاً كابتن ماهر 👋</h3>
+      <p style="font-size:12px; color:#555; margin-top:5px;">البريد: ${COACH_EMAIL}</p>
+    </div>
+
+    <div class="card" style="background: #f8f9fa; border-right: 5px solid #6c757d;">
+      <h4 style="margin-bottom:15px;color:#333">🎨 إعدادات الواجهة العامة</h4>
+      <label style="font-size:13px; font-weight:bold;">رابط صورة الخلفية (الهيدر):</label>
+      <input id="setBg" placeholder="مثال: https://example.com/bg.jpg" value="${appSettings.headerBg || ''}">
+      <label style="font-size:13px; font-weight:bold;">رابط صورة الشعار (بدل الكرة):</label>
+      <input id="setLogo" placeholder="مثال: https://example.com/logo.png" value="${appSettings.logo || ''}">
+      <button class="btn btn-primary" onclick="saveAppSettings()">💾 حفظ الإعدادات</button>
+    </div>
+
+    <div class="card">
+      <h4 style="margin-bottom:15px;color:#1a6fb5">➕ إضافة متدرب جديد</h4>
+      <input id="newUser" placeholder="اسم المستخدم (بالإنجليزي)">
+      <input id="newPass" placeholder="كلمة المرور">
+      <input id="newEmail" type="email" placeholder="البريد الإلكتروني">
+      <input id="newAge" type="number" placeholder="العمر">
+      <button class="btn btn-success" id="addBtn" onclick="addTrainee(this)">إضافة للقائمة</button>
+    </div>
+
+    <div class="card" style="border-right: 5px solid #1a6fb5;">
+      <h3 style="margin-bottom:15px;color:#1a6fb5">👥 قائمة حراس المرمى (أونلاين)</h3>
+      ${localTrainees.length === 0 ? '<p style="color:#888;text-align:center;">لا يوجد متدربون.</p>' : ''}
+      ${localTrainees.map(t => `
+        <div class="trainee-item">
+          ${renderAvatar(t, 45)}
+          <div style="flex:1">
+            <div style="font-weight:bold;font-size:16px">${t.name ? t.name : t.username}</div>
+            <div style="font-size:11px; color:#888">${t.email}</div>
+          </div>
+          <button class="btn btn-primary" style="width:auto; padding:6px 12px; font-size:12px; margin:0 5px;" onclick="renderEvaluate('${t.id}')">تقييم</button>
+          <button class="btn btn-danger" style="width:auto; padding:6px 10px; font-size:12px; margin:0;" onclick="removeTrainee('${t.id}')">حذف</button>
+        </div>
+      `).join('')}
+    </div>
+    <button class="btn btn-secondary" onclick="logout()">تسجيل الخروج</button>
+  `;
+}
+
+async function saveAppSettings() {
+  const bg = document.getElementById('setBg').value.trim();
+  const logo = document.getElementById('setLogo').value.trim();
+  appSettings.headerBg = bg;
+  appSettings.logo = logo;
+  try {
+    await saveSettingsToDB();
+    alert('✅ تم حفظ إعدادات الواجهة بنجاح!');
+    renderCoach();
+  } catch (e) {
+    alert('❌ حدث خطأ أثناء الحفظ.');
+  }
+}
+
+async function addTrainee(btn) {
+  const username = document.getElementById('newUser').value.trim();
+  const password = document.getElementById('newPass').value.trim();
+  const email = document.getElementById('newEmail').value.trim();
+  const age = document.getElementById('newAge').value.trim();
+
+  if(!username || !password || !email || !age) return alert('يرجى تعبئة جميع الحقول');
+  if(localTrainees.find(t => t.username.toLowerCase() === username.toLowerCase() || t.email.toLowerCase() === email.toLowerCase())) {
+    return alert('❌ هذا الاسم أو البريد مسجل مسبقاً.');
+  }
+
+  btn.innerText = 'جاري الإضافة...';
+  btn.disabled = true;
+
+  try {
+    await saveTraineeToDB({ username, password, email, age, name: "", photo: "" });
+    await renderCoach();
+  } catch (error) {
+    alert('حدث خطأ في الاتصال.');
+    btn.innerText = 'إضافة للقائمة';
+    btn.disabled = false;
+  }
+}
+
+async function removeTrainee(id) {
+  if(!confirm('هل أنت متأكد من حذف هذا المتدرب؟')) return;
+  await deleteTraineeFromDB(id);
+  await renderCoach();
+}
+
+async function renderEvaluate(traineeId) {
+  const trainee = localTrainees.find(u => u.id === traineeId);
+  setHeader('تقييم: ' + (trainee.name ? trainee.name : trainee.username));
+  applyHeaderBackground();
+
+  await fetchEvals();
+  const lastBySkill = {};
+  localEvals.filter(e => e.traineeId === traineeId).forEach(e => { 
+    if (!lastBySkill[e.skillId] || e.timestamp > lastBySkill[e.skillId].timestamp) lastBySkill[e.skillId] = e; 
+  });
+
+  document.getElementById('app').innerHTML = `
+    <button class="btn btn-outline" onclick="renderCoach()" style="margin-bottom:10px">← رجوع للقائمة</button>
+
+    <div class="card" style="background: #fff3cd; border-right: 5px solid #ffc107;">
+      <h4 style="margin-bottom:10px; color:#856404;">🔑 بيانات المتدرب</h4>
+      <p style="font-size:13px; margin-bottom:5px;">المستخدم: <b>${trainee.username}</b> | العمر: <b>${trainee.age}</b></p>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:15px;color:#1a6fb5">تقييم ${trainee.name ? trainee.name : trainee.username}</h3>
+      ${SKILLS.map((s, i) => {
+        const prevScore = lastBySkill[i] ? lastBySkill[i].score : 5;
+        return `
+          <div class="skill-row">
+            <div class="skill-num">${i+1}</div>
+            <img src="${i+1}.jpg" class="skill-img" onclick="openModal(${i})" title="اضغط للتكبير والوصف">
+            <input type="range" min="0" max="10" value="${prevScore}" oninput="document.getElementById('sc${i}').innerText=this.value" id="sl${i}">
+            <div class="skill-score" id="sc${i}">${prevScore}</div>
+          </div>
+        `}).join('')}
+      <button class="btn btn-success" id="saveEvalBtn" style="margin-top:20px" onclick="saveEval('${traineeId}', this)">💾 حفظ التقييم أونلاين</button>
+    </div>
+  `;
+}
+
+async function saveEval(traineeId, btn) {
+  btn.innerText = 'جاري الحفظ...';
+  btn.disabled = true;
+  const now = Date.now();
+  try {
+    for(let i=0; i<SKILLS.length; i++) {
+      const score = parseInt(document.getElementById('sl'+i).value);
+      await saveEvalToDB({ traineeId, skillId: i, score, timestamp: now });
+    }
+    alert('✅ تم حفظ التقييم بنجاح.');
+    renderCoach();
+  } catch (error) {
+    alert('❌ حدث خطأ أثناء الحفظ.');
+    btn.innerText = '💾 حفظ التقييم أونلاين';
+    btn.disabled = false;
+  }
+}
+
+async function renderTrainee() {
+  const me = currentUser;
+  setHeader('ملفي الشخصي');
+  applyHeaderBackground();
+
+  await fetchEvals();
+  const evals = localEvals.filter(e => e.traineeId === me.id);
+  const lastBySkill = {};
+  evals.forEach(e => { if (!lastBySkill[e.skillId] || e.timestamp > lastBySkill[e.skillId].timestamp) lastBySkill[e.skillId] = e; });
+
+  const scores = SKILLS.map((_, i) => lastBySkill[i] ? lastBySkill[i].score : 0);
+  const evaluatedCount = scores.filter(s => s > 0).length;
+  const avg = evaluatedCount ? (scores.reduce((a,b)=>a+b,0) / SKILLS.length).toFixed(1) : '0.0';
+
+  const ranked = scores.map((s, i) => ({ i, s })).filter(x => x.s > 0).sort((a,b) => b.s - a.s);
+  const strengths = ranked.slice(0, 3);
+  const weaknesses = ranked.slice(-3).reverse();
+
+  document.getElementById('app').innerHTML = `
+    <div class="card" style="text-align:center; border-top: 5px solid #28a745;">
+      <div style="display:flex; justify-content:center; margin-bottom:10px;">
+        <input type="file" id="traineePhoto" accept="image/*" style="display:none" onchange="uploadPhoto(event)">
+        <div class="avatar" style="width: 100px; height: 100px; font-size: 40px;" onclick="document.getElementById('traineePhoto').click()" title="اضغط لتغيير الصورة">
+          ${me.photo ? `<img src="${me.photo}">` : me.username[0]}
+        </div>
+      </div>
+      <h2 style="margin-top:10px;color:#1a6fb5">${me.name ? me.name : me.username}</h2>
+      <p style="font-size:12px;color:#666">العمر: ${me.age || 'غير محدد'} سنة</p>
+      <hr style="margin: 15px 0; border:0; border-top:1px solid #eee">
+      <button class="btn btn-outline" onclick="showUpdateProfile()">⚙️ تعديل الاسم بالعربي والصورة</button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
+      <div class="stat-box">
+        <div class="num">${avg}</div>
+        <div style="font-size:11px;color:#666">المتوسط العام</div>
+      </div>
+      <div class="stat-box">
+        <div class="num">${evaluatedCount}/20</div>
+        <div style="font-size:11px;color:#666">مهارات تم تقييمها</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:15px;color:#1a6fb5">📊 رسم بياني للأداء</h3>
+      <canvas id="radarChart" style="max-height:250px"></canvas>
+    </div>
+
+    <div class="card">
+      <h3 style="color:#28a745;margin-bottom:10px">💪 نقاط القوة</h3>
+      ${strengths.length ? strengths.map(x => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span style="font-size:13px">${SKILLS[x.i].name}</span><span style="color:#28a745;font-weight:bold">${x.s}/10</span></div>`).join('') : '<p style="color:#888;text-align:center;">لا توجد تقييمات</p>'}
+    </div>
+
+    <div class="card">
+      <h3 style="color:#dc3545;margin-bottom:10px">⚠️ نقاط الضعف</h3>
+      ${weaknesses.length ? weaknesses.map(x => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span style="font-size:13px">${SKILLS[x.i].name}</span><span style="color:#dc3545;font-weight:bold">${x.s}/10</span></div>`).join('') : '<p style="color:#888;text-align:center;">لا توجد تقييمات</p>'}
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:15px;color:#1a6fb5">📸 المهارات التوضيحية</h3>
+      <p style="font-size:12px;color:#666;margin-bottom:10px;">اضغط على أي مهارة لعرض الصورة والشرح</p>
+      <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:10px;">
+        ${SKILLS.map((s, i) => `
+          <div style="background:#f8f9fa; border:1px solid #eee; border-radius:8px; padding:10px; text-align:center; cursor:pointer;" onclick="openModal(${i})">
+            <img src="${i+1}.jpg" style="width:100%; height:80px; object-fit:cover; border-radius:6px; margin-bottom:5px;">
+            <div style="font-size:11px; font-weight:bold; color:#1a6fb5;">${i+1}. ${s.name}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:10px;color:#1a6fb5">📈 تطور الأداء</h3>
+      <canvas id="lineChart" style="max-height:200px"></canvas>
+    </div>
+    <button class="btn btn-secondary" onclick="logout()">تسجيل الخروج</button>
+  `;
+
+  setTimeout(() => {
+    new Chart(document.getElementById('radarChart'), {
+      type: 'radar',
+      data: {
+        labels: SKILLS.map((_, i) => 'م' + (i+1)),
+        datasets: [{ label: 'التقييم', data: scores, backgroundColor: 'rgba(26,111,181,0.3)', borderColor: '#1a6fb5', borderWidth: 2, pointBackgroundColor: '#1a6fb5' }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { r: { min: 0, max: 10 } } }
+    });
+
+    const sessions = {};
+    evals.forEach(e => {
+      const d = new Date(e.timestamp).toLocaleDateString('ar-EG');
+      if(!sessions[d]) sessions[d] = [];
+      sessions[d].push(e.score);
+    });
+    const labels = Object.keys(sessions);
+    const data = labels.map(l => (sessions[l].reduce((a,b)=>a+b,0) / sessions[l].length).toFixed(1));
+
+    new Chart(document.getElementById('lineChart'), {
+      type: 'line',
+      data: {
+        labels: labels.length ? labels : ['لا يوجد'],
+        datasets: [{ label: 'المتوسط', data: data.length ? data : [0], borderColor: '#28a745', fill: false, tension: 0.3 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 10 } } }
+    });
+  }, 100);
+}
+
+async function uploadPhoto(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    const base64Image = e.target.result;
+    const me = currentUser;
+    me.photo = base64Image; 
+    await updateTraineeInDB(me.id, { photo: base64Image });
+    alert('✅ تم حفظ الصورة بنجاح!');
+    renderTrainee();
+  };
+  reader.readAsDataURL(file);
+}
+
+function showUpdateProfile() {
+  const me = currentUser;
+  setHeader('تعديل الملف الشخصي');
+  document.getElementById('app').innerHTML = `
+    <div class="card">
+      <h3 style="text-align:center; color:#1a6fb5; margin-bottom:20px;">تعديل البيانات</h3>
+      <label>الاسم بالعربي:</label>
+      <input id="updateName" value="${me.name || ''}" placeholder="أدخل اسمك الكامل بالعربي">
+      <label>تغيير الصورة:</label>
+      <input type="file" id="traineePhoto" accept="image/*" onchange="uploadPhoto(event)" style="display:none">
+      <button class="btn btn-primary" onclick="document.getElementById('traineePhoto').click()">📷 اختيار صورة من الهاتف</button>
+      <button class="btn btn-success" onclick="saveProfile()">💾 حفظ التغييرات</button>
+      <button class="btn btn-secondary" onclick="renderTrainee()">← رجوع</button>
+    </div>
+  `;
+}
+
+async function saveProfile() {
+  const me = currentUser;
+  const newName = document.getElementById('updateName').value.trim();
+  try {
+    await updateTraineeInDB(me.id, { name: newName });
+    me.name = newName;
+    alert('✅ تم تحديث بياناتك بنجاح.');
+    renderTrainee();
+  } catch (e) {
+    alert('❌ حدث خطأ في حفظ البيانات.');
+  }
+}
+
+window.onload = async function() {
+  setTimeout(async () => {
+    if(window.firebaseDB) {
+      await fetchSettings();
+      await fetchTrainees();
+      await fetchEvals();
+      renderLogin();
+    }
+  }, 1000);
+};
+</script>
+</body>
+</html>
